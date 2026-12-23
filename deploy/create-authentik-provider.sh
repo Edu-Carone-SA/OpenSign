@@ -8,9 +8,11 @@ REGION=us-east-2
 
 auth() { curl -s -H "Authorization: Bearer $AK" -H "Content-Type: application/json" "$@"; }
 
-echo "[1/5] resolve authorization flow"
-AUTHFLOW=$(auth "$BASE/flows/flows/?slug=default-provider-authorization-implicit-consent" \
-  | python3 -c 'import json,sys; r=json.load(sys.stdin)["results"]; assert r, "flow not found"; print(r[0]["pk"])')
+echo "[1/5] resolve authorization + invalidation flows"
+AUTHFLOW=$(auth "$BASE/flows/instances/default-provider-authorization-implicit-consent/" \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("pk"), d; print(d["pk"])')
+INVALFLOW=$(auth "$BASE/flows/instances/default-provider-invalidation-flow/" \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("pk"), d; print(d["pk"])')
 echo "  flow pk: $AUTHFLOW"
 
 echo "[2/5] create provider"
@@ -19,6 +21,7 @@ CREATE=$(auth -X POST "$BASE/providers/oauth2/" -d '{
   "client_id": "opensign",
   "client_type": "confidential",
   "authorization_flow": "'"$AUTHFLOW"'",
+  "invalidation_flow": "'"$INVALFLOW"'",
   "redirect_uris": [{"matching_mode": "strict", "url": "https://sign.agov.app/sso"}],
   "sub_mode": "user_email",
   "property_mappings": []
