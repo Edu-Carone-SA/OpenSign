@@ -1,0 +1,318 @@
+{
+  "containerDefinitions": [
+    {
+      "name": "caddy",
+      "image": "caddy:2-alpine",
+      "cpu": 32,
+      "memory": 128,
+      "portMappings": [
+        {
+          "containerPort": 80,
+          "hostPort": 80,
+          "protocol": "tcp"
+        }
+      ],
+      "essential": true,
+      "command": [
+        "sh",
+        "-c",
+        "printf '%s' ':80 {\n  handle_path /api/* {\n    reverse_proxy 127.0.0.1:8080\n  }\n  reverse_proxy 127.0.0.1:3000\n}\n' > /etc/caddy/Caddyfile && caddy run --config /etc/caddy/Caddyfile --adapter caddyfile"
+      ],
+      "environment": [],
+      "mountPoints": [],
+      "volumesFrom": [],
+      "dependsOn": [
+        {
+          "containerName": "client",
+          "condition": "START"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/opensign",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "caddy"
+        }
+      },
+      "systemControls": []
+    },
+    {
+      "name": "client",
+      "image": "136770599935.dkr.ecr.us-east-2.amazonaws.com/opensign-client:atlas-db48ff17",
+      "cpu": 96,
+      "memory": 256,
+      "portMappings": [
+        {
+          "containerPort": 3000,
+          "hostPort": 3000,
+          "protocol": "tcp"
+        }
+      ],
+      "essential": true,
+      "environment": [
+        {
+          "name": "PUBLIC_URL",
+          "value": "https://sign.agov.app"
+        },
+        {
+          "name": "REACT_APP_APPID",
+          "value": "opensign"
+        },
+        {
+          "name": "REACT_APP_SERVERURL",
+          "value": "https://sign.agov.app/api/app"
+        },
+        {
+          "name": "PORT",
+          "value": "3000"
+        },
+        {
+          "name": "APP_RUNTIME_CONFIG_BASE64",
+          "value": "eyJzY2hlbWFWZXJzaW9uIjoxLCJicmFuZEtleSI6Im9wZW5zaWduIiwiZmVhdHVyZXMiOnsic3NvIjp0cnVlfSwiYXV0aCI6eyJzc29BdXRob3JpemF0aW9uVXJsIjoiaHR0cHM6Ly9hdXRoLmFnb3YuYXBwL2FwcGxpY2F0aW9uL28vYXV0aG9yaXplLyIsInNzb0F1ZGllbmNlIjoib3BlbnNpZ24iLCJzc29DYWxsYmFja1VybCI6Imh0dHBzOi8vc2lnbi5hZ292LmFwcC9zc28ifX0"
+        }
+      ],
+      "mountPoints": [],
+      "volumesFrom": [],
+      "dependsOn": [
+        {
+          "containerName": "server",
+          "condition": "START"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/opensign",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "client"
+        }
+      },
+      "systemControls": []
+    },
+    {
+      "name": "server",
+      "image": "136770599935.dkr.ecr.us-east-2.amazonaws.com/opensign-server:atlas-ab484e0c",
+      "cpu": 256,
+      "memory": 768,
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "hostPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "essential": true,
+      "environment": [
+        {
+          "name": "APP_ID",
+          "value": "opensign"
+        },
+        {
+          "name": "PORT",
+          "value": "8080"
+        },
+        {
+          "name": "appName",
+          "value": "open_sign_server"
+        },
+        {
+          "name": "PUBLIC_URL",
+          "value": "https://sign.agov.app"
+        },
+        {
+          "name": "PARSE_MOUNT",
+          "value": "/app"
+        },
+        {
+          "name": "SERVER_URL",
+          "value": "https://sign.agov.app/api/app"
+        },
+        {
+          "name": "USE_LOCAL",
+          "value": "TRUE"
+        },
+        {
+          "name": "SSO_TOKEN_URL",
+          "value": "https://auth.agov.app/application/o/token/"
+        },
+        {
+          "name": "SSO_USERINFO_URL",
+          "value": "https://auth.agov.app/application/o/userinfo/"
+        },
+        {
+          "name": "SSO_CLIENT_ID",
+          "value": "opensign"
+        },
+        {
+          "name": "SSO_REDIRECT_URI",
+          "value": "https://sign.agov.app/sso"
+        },
+        {
+          "name": "SSO_EMAIL_DOMAINS",
+          "value": "atlasgov.com"
+        },
+        {
+          "name": "SSO_DEFAULT_COMPANY",
+          "value": "Atlas Governance"
+        }
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "opensign-files",
+          "containerPath": "/usr/src/app/files",
+          "readOnly": false
+        }
+      ],
+      "volumesFrom": [],
+      "secrets": [
+        {
+          "name": "MASTER_KEY",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/MASTER_KEY"
+        },
+        {
+          "name": "MONGODB_URI",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/MONGODB_URI"
+        },
+        {
+          "name": "SMTP_ENABLE",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/SMTP_ENABLE"
+        },
+        {
+          "name": "SMTP_HOST",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/SMTP_HOST"
+        },
+        {
+          "name": "SMTP_PORT",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/SMTP_PORT"
+        },
+        {
+          "name": "SMTP_USERNAME",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/SMTP_USERNAME"
+        },
+        {
+          "name": "SMTP_USER_EMAIL",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/SMTP_USER_EMAIL"
+        },
+        {
+          "name": "SMTP_PASS",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/SMTP_PASS"
+        },
+        {
+          "name": "PFX_BASE64",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/PFX_BASE64"
+        },
+        {
+          "name": "PASS_PHRASE",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/PASS_PHRASE"
+        },
+        {
+          "name": "SSO_CLIENT_SECRET",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/SSO_CLIENT_SECRET"
+        }
+      ],
+      "dependsOn": [
+        {
+          "containerName": "mongo",
+          "condition": "HEALTHY"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/opensign",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "server"
+        }
+      },
+      "systemControls": []
+    },
+    {
+      "name": "mongo",
+      "image": "mongo:7",
+      "cpu": 128,
+      "memory": 768,
+      "portMappings": [],
+      "essential": true,
+      "command": [
+        "mongod",
+        "--wiredTigerCacheSizeGB",
+        "0.25",
+        "--bind_ip_all"
+      ],
+      "environment": [
+        {
+          "name": "MONGO_INITDB_ROOT_USERNAME",
+          "value": "opensign"
+        }
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "mongodb-data",
+          "containerPath": "/data/db",
+          "readOnly": false
+        }
+      ],
+      "volumesFrom": [],
+      "secrets": [
+        {
+          "name": "MONGO_INITDB_ROOT_PASSWORD",
+          "valueFrom": "arn:aws:ssm:us-east-2:136770599935:parameter/clm/opensign/MONGO_INITDB_ROOT_PASSWORD"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/opensign",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "mongo"
+        }
+      },
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "mongosh --quiet -u $MONGO_INITDB_ROOT_USERNAME -p $MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\" | grep -q 1"
+        ],
+        "interval": 10,
+        "timeout": 5,
+        "retries": 10,
+        "startPeriod": 60
+      },
+      "systemControls": []
+    }
+  ],
+  "family": "opensign",
+  "taskRoleArn": "arn:aws:iam::136770599935:role/opensign-ecs-task",
+  "executionRoleArn": "arn:aws:iam::136770599935:role/opensign-ecs-execution",
+  "networkMode": "awsvpc",
+  "volumes": [
+    {
+      "name": "mongodb-data",
+      "efsVolumeConfiguration": {
+        "fileSystemId": "fs-0686f7d502ef70892",
+        "rootDirectory": "/",
+        "transitEncryption": "ENABLED",
+        "authorizationConfig": {
+          "accessPointId": "fsap-033d920b605cb8573"
+        }
+      }
+    },
+    {
+      "name": "opensign-files",
+      "efsVolumeConfiguration": {
+        "fileSystemId": "fs-0686f7d502ef70892",
+        "rootDirectory": "/",
+        "transitEncryption": "ENABLED",
+        "authorizationConfig": {
+          "accessPointId": "fsap-02ad2594d238872c6"
+        }
+      }
+    }
+  ],
+  "placementConstraints": [],
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "cpu": "512",
+  "memory": "2048"
+}
