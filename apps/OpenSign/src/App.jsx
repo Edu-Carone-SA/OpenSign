@@ -39,6 +39,7 @@ const UpdateExistUserAdmin = lazyWithRetry(
 );
 const Preferences = lazyWithRetry(() => import("./pages/Preferences"));
 const Login = lazyWithRetry(() => import("./pages/Login"));
+const SSOVerify = lazyWithRetry(() => import("./pages/SSOVerify"));
 const VerifyDocument = lazyWithRetry(() => import("./pages/VerifyDocument"));
 const EmailBuilder = lazyWithRetry(() => import("./pages/EmailBuilder"));
 
@@ -86,6 +87,7 @@ function App() {
                 }
               />
                   <Route path="/addadmin" element={<Lazy Page={AddAdmin} />} />
+                  <Route path="/sso" element={<Lazy Page={SSOVerify} />} />
                   <Route
                     path="/upgrade-2.1"
                     element={<Lazy Page={UpdateExistUserAdmin} />}

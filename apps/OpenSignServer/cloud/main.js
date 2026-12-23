@@ -1,6 +1,7 @@
 import PDF from './parsefunction/pdf/PDF.js';
 import sendmailv3 from './parsefunction/sendMailv3.js';
 import usersignup from './parsefunction/usersignup.js';
+import ssoSignin, { createSsoState } from './parsefunction/ssoSignin.js';
 import DocumentAftersave from './parsefunction/DocumentAftersave.js';
 import ContactbookAftersave from './parsefunction/ContactBookAftersave.js';
 import sendMailOTPv1 from './parsefunction/SendMailOTPv1.js';
@@ -97,6 +98,8 @@ Parse.Cloud.beforeDelete('defaultdata_Otp', requireMasterForLegacyOtp);
 Parse.Cloud.define('signPdf', PDF);
 Parse.Cloud.define('sendmailv3', sendmailv3);
 Parse.Cloud.define('usersignup', usersignup);
+Parse.Cloud.define('ssoSign', ssoSignin);
+Parse.Cloud.define('ssoState', () => ({ state: createSsoState() }));
 Parse.Cloud.define('SendOTPMailV1', sendMailOTPv1);
 Parse.Cloud.define('AuthLoginAsMail', AuthLoginAsMail);
 Parse.Cloud.define('getUserId', getUserId);

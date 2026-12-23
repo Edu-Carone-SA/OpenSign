@@ -19,6 +19,18 @@ import {
 import Loader from "../primitives/Loader";
 import { useTranslation } from "react-i18next";
 import SelectLanguage from "../components/pdf/SelectLanguage";
+import { getRuntimeConfig } from "../constant/runtimeConfig";
+
+// [ATLAS] SSO availability is runtime-config driven (APP_RUNTIME_CONFIG_BASE64
+// in the client container env -> window.RUNTIME_CONFIG), so the feature can be
+// toggled without a rebuild. The IdP is Authentik (auth.agov.app).
+const ssoRuntimeConfig = getRuntimeConfig();
+const ssoEnabled = Boolean(
+  ssoRuntimeConfig.features.sso &&
+    ssoRuntimeConfig.auth.ssoAuthorizationUrl &&
+    ssoRuntimeConfig.auth.ssoAudience &&
+    ssoRuntimeConfig.auth.ssoCallbackUrl
+);
 
 function Login() {
   const appName =
@@ -293,7 +305,33 @@ function Login() {
   };
 
   const togglePasswordVisibility = () => {
-    setState({ ...state, passwordVisible: !state.passwordVisible });
+    setState((prev) => ({ ...prev, passwordVisible: !prev.passwordVisible }));
+  };
+
+  // [ATLAS] Start the OIDC authorization-code flow against Authentik.
+  // The anti-CSRF state is issued and HMAC-signed server-side (ssoState) and
+  // verified by ssoSign on the callback page.
+  const handleSsoLogin = async () => {
+    try {
+      setState((prev) => ({ ...prev, loading: true }));
+      const res = await Parse.Cloud.run("ssoState");
+      const state = res?.state;
+      if (!state) {
+        throw new Error("missing state");
+      }
+      const params = new URLSearchParams({
+        client_id: ssoRuntimeConfig.auth.ssoAudience,
+        redirect_uri: ssoRuntimeConfig.auth.ssoCallbackUrl,
+        response_type: "code",
+        scope: "openid email profile",
+        state
+      });
+      window.location.href = `${ssoRuntimeConfig.auth.ssoAuthorizationUrl}?${params.toString()}`;
+    } catch (error) {
+      console.error("Error while starting SSO login", error);
+      setState((prev) => ({ ...prev, loading: false }));
+      showToast("danger", t("something-went-wrong-mssg"));
+    }
   };
 
 
@@ -600,6 +638,18 @@ function Login() {
                               {state.loading ? t("loading") : t("login")}
                             </button>
                           </div>
+                          {ssoEnabled && (
+                            <div className="mt-2 text-center text-xs font-bold">
+                              <button
+                                type="button"
+                                className="op-btn op-btn-primary w-full"
+                                disabled={state.loading}
+                                onClick={handleSsoLogin}
+                              >
+                                {t("sign-SSO")}
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </fieldset>
                     </form>
