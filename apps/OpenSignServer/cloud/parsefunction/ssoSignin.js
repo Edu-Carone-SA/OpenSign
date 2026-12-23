@@ -141,11 +141,15 @@ async function linkOrCreateUser(cfg, email, name, accessToken) {
 }
 
 async function loginWithSsoAuthData(email, accessToken) {
+  // parse-server's REST /login rejects authData-only bodies ("username/email
+  // is required"); the documented authData login is the POST /users upsert
+  // (insta-login), which returns the existing linked user with a session
+  // token when the auth provider validates.
   const loginRes = await axios.post(
-    `${cloudServerUrl}/login`,
+    `${cloudServerUrl}/users`,
     { authData: { sso: { id: email, access_token: accessToken } } },
     {
-      headers: { 'X-Parse-Application-Id': serverAppId },
+      headers: { 'X-Parse-Application-Id': serverAppId, 'X-Parse-Revocable-Session': '1' },
       timeout: REQUEST_TIMEOUT_MS,
     }
   );
