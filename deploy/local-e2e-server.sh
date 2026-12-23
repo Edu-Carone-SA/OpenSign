@@ -5,8 +5,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ECR=136770599935.dkr.ecr.us-east-2.amazonaws.com
-TAG=atlas-db48ff17
-IMG=$ECR/opensign-server:$TAG
+TAG=${TAG_OVERRIDE:-atlas-db48ff17}
+PLATFORM=${PLATFORM_OVERRIDE:-linux/amd64}
+IMG=${IMG_OVERRIDE:-$ECR/opensign-server:$TAG}
+echo "image: $IMG (platform $PLATFORM)"
 
 echo "[1/6] cleanup + network"
 docker rm -f os-mongo os-server os-mock-idp >/dev/null 2>&1 || true
@@ -31,8 +33,8 @@ class H(http.server.BaseHTTPRequestHandler):
   def log_message(self,f,*a): pass
 http.server.HTTPServer(("0.0.0.0",18080),H).serve_forever()' >/dev/null
 
-echo "[3/6] server (amd64 emulated)"
-docker run -d --name os-server --network osnet -p 18081:8080 --platform linux/amd64 \
+echo "[3/6] server (platform $PLATFORM)"
+docker run -d --name os-server --network osnet -p 18081:8080 --platform $PLATFORM \
   -e APP_ID=opensign -e MASTER_KEY=localtestmaster \
   -e MONGODB_URI='mongodb://opensign:testpass@os-mongo:27017/opensign?authSource=admin' \
   -e PARSE_MOUNT=/app -e PORT=8080 -e SERVER_URL=http://localhost:8080/app \

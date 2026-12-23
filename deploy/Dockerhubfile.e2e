@@ -1,0 +1,17 @@
+# E2E-only variant of apps/OpenSignServer/Dockerhubfile.
+# Skips LibreOffice (doc conversion) — SSO E2E does not use it, and it is
+# the layer that exhausts the local Docker VM disk / fails apt on arm64.
+# The production image (Dockerhubfile) is unchanged.
+FROM node:22.14.0
+
+WORKDIR /usr/src/app
+
+COPY apps/OpenSignServer/package*.json ./
+
+RUN npm install
+
+COPY apps/OpenSignServer/ .
+
+EXPOSE 8080
+
+CMD ["npm", "start"]
